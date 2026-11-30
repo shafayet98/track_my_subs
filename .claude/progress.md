@@ -17,6 +17,22 @@ The format for each entry:
 
 ---
 
+## 2026-11-30 — fix(auth): normalise email to lowercase on register/login (claude/email-case-normalize)
+
+**What:** Added a Pydantic `field_validator` on the `email` field in both `RegisterRequest`
+and `LoginRequest` schemas (`backend/app/schemas/auth.py`) that lowercases email addresses
+before validation. This ensures emails are stored and compared in a consistent, lowercase form,
+so logins succeed regardless of the case used at registration and duplicate registrations with
+different-case variants are correctly rejected with 409. Two new tests cover these scenarios.
+**Why:** Fixes issue #34 — auth was case-sensitive, allowing duplicate accounts and causing
+login failures when the email case differed from registration.
+**Touches:** `backend/app/schemas/auth.py`, `backend/tests/test_auth.py`,
+`docs/plans/Email_Case_Normalization.md`.
+**Follow-ups:** A DB migration + backfill for pre-existing mixed-case rows would be needed if
+real user data were ever migrated in.
+
+---
+
 ## 2026-06-24 — Docs: local-app email access options (docs/local-app-email-access)
 
 **What:** Added `docs/local-app-email-access.md` capturing the design discussion
