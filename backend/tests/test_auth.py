@@ -54,9 +54,9 @@ async def test_me_requires_valid_token(client):
     assert bad.status_code == 401
 
 
-async def test_login_succeeds_with_different_email_case(client, make_user):
-    """Register mixed-case; login with all-lowercase must succeed."""
-    await make_user("User@Example.COM", password="password123")
+async def test_email_case_insensitive_login(client, make_user):
+    """Register with mixed-case email; login with lowercase succeeds."""
+    await make_user("User@Example.com", password="password123")
     r = await client.post(
         "/api/auth/login", json={"email": "user@example.com", "password": "password123"}
     )
@@ -64,10 +64,19 @@ async def test_login_succeeds_with_different_email_case(client, make_user):
     assert "access_token" in r.json()
 
 
-async def test_register_duplicate_different_case_conflicts(client, make_user):
-    """Registering the same email in a different case must return 409."""
-    await make_user("Admin@Example.COM")
+async def test_email_case_duplicate_rejected(client, make_user):
+    """Registering the same email in a different case returns 409."""
+    await make_user("User@Example.com")
     r = await client.post(
-        "/api/auth/register", json={"email": "admin@example.com", "password": "password123"}
+        "/api/auth/register",
+        json={"email": "user@example.com", "password": "password123"},
     )
     assert r.status_code == 409
+
+
+async def test_email_stored_lowercase(client, make_user):
+    """Email is normalized to lowercase on registration and returned lowercase from /me."""
+    user = await make_user("Mixed@Example.COM", name="Test")
+    r = await client.get("/api/auth/me", headers=user["headers"])
+    assert r.status_code == 200
+    assert r.json()["email"] == "mixed@example.com"

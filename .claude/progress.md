@@ -17,19 +17,24 @@ The format for each entry:
 
 ---
 
-## 2026-11-30 — fix(auth): normalise email to lowercase on register/login (claude/email-case-normalize)
+## 2026-10-10 — Fix case-sensitive email handling on register/login (claude/email-case-normalize, #34)
 
-**What:** Added a Pydantic `field_validator` on the `email` field in both `RegisterRequest`
-and `LoginRequest` schemas (`backend/app/schemas/auth.py`) that lowercases email addresses
-before validation. This ensures emails are stored and compared in a consistent, lowercase form,
-so logins succeed regardless of the case used at registration and duplicate registrations with
-different-case variants are correctly rejected with 409. Two new tests cover these scenarios.
-**Why:** Fixes issue #34 — auth was case-sensitive, allowing duplicate accounts and causing
-login failures when the email case differed from registration.
+**What:** Added a Pydantic `@field_validator("email", mode="before")` to both
+`RegisterRequest` and `LoginRequest` in `backend/app/schemas/auth.py` that
+lowercases the email before validation and storage. Fixes two bugs: (1) logging
+in with `user@example.com` after registering as `User@Example.com` returned 401
+instead of 200; (2) registering `user@example.com` after `User@Example.com`
+created a second account instead of returning 409. Three new tests cover
+case-insensitive login, duplicate-with-different-case rejection, and that the
+stored/returned email is always lowercase.
+**Why:** Issue #34 — fix a security/UX bug where email case affected
+authentication outcomes and allowed duplicate accounts for the same real address.
 **Touches:** `backend/app/schemas/auth.py`, `backend/tests/test_auth.py`,
-`docs/plans/Email_Case_Normalization.md`.
-**Follow-ups:** A DB migration + backfill for pre-existing mixed-case rows would be needed if
-real user data were ever migrated in.
+`docs/plans/Email_case_normalization.md`.
+**Follow-ups:** If the app accumulates real production data with mixed-case
+emails before this fix ships, run `UPDATE users SET email = LOWER(email)` before
+deploying. A functional unique index `CREATE UNIQUE INDEX ON users (LOWER(email))`
+would enforce case-insensitive uniqueness at the DB level for belt-and-suspenders.
 
 ---
 

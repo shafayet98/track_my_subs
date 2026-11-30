@@ -10,10 +10,8 @@ class RegisterRequest(BaseModel):
 
     @field_validator("email", mode="before")
     @classmethod
-    def normalise_email(cls, v: object) -> object:
-        if isinstance(v, str):
-            return v.lower()
-        return v
+    def normalize_email(cls, v: str) -> str:
+        return v.lower() if isinstance(v, str) else v
 
 
 class LoginRequest(BaseModel):
@@ -22,10 +20,8 @@ class LoginRequest(BaseModel):
 
     @field_validator("email", mode="before")
     @classmethod
-    def normalise_email(cls, v: object) -> object:
-        if isinstance(v, str):
-            return v.lower()
-        return v
+    def normalize_email(cls, v: str) -> str:
+        return v.lower() if isinstance(v, str) else v
 
 
 class TokenResponse(BaseModel):
