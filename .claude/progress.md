@@ -17,6 +17,24 @@ The format for each entry:
 
 ---
 
+## 2026-12-11 — fix(auth): normalise email to lowercase on register/login (#42)
+
+**What:** Added `field_validator("email", mode="before")` to `RegisterRequest` and
+`LoginRequest` in `backend/app/schemas/auth.py` so all emails are lowercased before
+`EmailStr` validation and DB storage. Added Alembic migration `0003_lowercase_existing_emails`
+that backfills existing rows with `UPDATE users SET email = lower(email)` and adds a
+`CHECK (email = lower(email))` constraint on Postgres. Added 4 new tests covering all
+acceptance criteria from the issue.
+**Why:** Fixes issue #42 — `User@Example.com` registered but `user@example.com` could
+not log in (401), and a second mixed-case registration silently created a duplicate
+account instead of returning 409.
+**Touches:** `backend/app/schemas/auth.py`, `backend/alembic/versions/0003_lowercase_existing_emails.py`,
+`backend/tests/test_auth.py`, `docs/plans/Email_Case_Normalisation.md`.
+**Follow-ups:** Functional unique index `CREATE UNIQUE INDEX ON users (lower(email))` for
+DB-level uniqueness enforcement against concurrent inserts (separate PR).
+
+---
+
 ## 2026-06-24 — Docs: local-app email access options (docs/local-app-email-access)
 
 **What:** Added `docs/local-app-email-access.md` capturing the design discussion
